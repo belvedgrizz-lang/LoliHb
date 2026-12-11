@@ -11,6 +11,7 @@ body{
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   color:#fff8fb;background:#2a0f33;min-height:100vh;overflow-x:hidden;
   text-shadow:0 1px 4px rgba(0,0,0,.85);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
 }
 
 /* Fond : calque plein écran avec fondu + léger zoom à chaque changement */
@@ -239,6 +240,9 @@ body.in-mini .mini-area{display:block}
 /* Souvenirs (question bonus) dans le cahier */
 .book-card.souvenir{border-color:rgba(255,211,140,.7);background:rgba(255,211,140,.1)}
 .book-tag{display:inline-block;margin-top:4px;font-size:.72rem;padding:2px 9px;border-radius:999px;background:rgba(255,211,140,.25);color:#ffd38c;font-weight:700}
+
+/* Les champs de saisie restent modifiables */
+input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 
 /* Respect des préférences d'accessibilité */
 @media (prefers-reduced-motion:reduce){
@@ -908,6 +912,15 @@ $('end-write').addEventListener('click', () => openGuestbook('theend'));
 $('gb-send').addEventListener('click', sendGuest);
 $('gb-back').addEventListener('click', leaveGuest);
 
+// Pas de sélection de texte, pas de menu « Rechercher » ni d'appui long, sauf dans les champs de saisie
+function inField(t){
+  const el = t.nodeType === 1 ? t : t.parentElement;
+  return !!(el && el.closest('input,textarea'));
+}
+document.addEventListener('selectstart', e => { if (!inField(e.target)) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (!inField(e.target)) e.preventDefault(); });
+document.addEventListener('dragstart', e => e.preventDefault());
+
 // ---------- Libellés du formulaire (cahier ou question bonus) ----------
 function gbLabels(bonus){
   $('gb-title').textContent = bonus ? 'Question bonus 🎁' : 'Un mot pour Loli 💛';
@@ -952,7 +965,7 @@ const MINI = {
     bg:2, dur:15000, every:300, count:18, mode:'still',
     result:n => `Tu as soufflé ${n} bougie${n > 1 ? 's' : ''} ! Le gâteau peut être découpé 🎂`},
   soda:{num:'Mini-jeu 2 · Soda', title:'Fais péter les bulles !', hint:'Tape les bulles de soda qui remontent.',
-    bg:4, dur:15000, every:110, count:150, mode:'rise', emojis:['🫧','🫧','💧'], fallDur:[4,6],
+    bg:4, dur:15000, every:130, count:110, mode:'rise', emojis:['🫧','🫧','💧'], fallDur:[4,6],
     result:n => `${n} bulle${n > 1 ? 's' : ''} éclatée${n > 1 ? 's' : ''} 🥤 Ça pétille, la fête est lancée !`},
   gifts:{num:'Mini-jeu 3 · Cadeaux', title:'Attrape les cadeaux !', hint:'Des cadeaux tombent, tape-les avant qu’ils ne touchent le sol.',
     bg:6, dur:15000, every:220, count:70, mode:'fall', emojis:['🎁','🎀','🎈'], fallDur:[3,4],
