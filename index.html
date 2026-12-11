@@ -182,16 +182,19 @@ p.text{line-height:1.6;color:#f7eef5;font-size:1rem}
 .mini-hint{font-size:.95rem;color:#f7eef5;line-height:1.5}
 .mini-top{display:flex;justify-content:space-between;color:#ffd38c;font-weight:700;margin-top:10px;font-size:.95rem}
 /* Zone de jeu en plein écran : les objets tombent sur tout l'écran, sans cadre */
-.mini-area{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;overflow:hidden;touch-action:manipulation}
+.mini-area{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.in-mini{user-select:none;-webkit-user-select:none}
+body.in-mini *{-webkit-tap-highlight-color:transparent}
 body.in-mini .mini-area{display:block}
-.mini-item{position:absolute;font-size:30px;line-height:1;cursor:pointer;user-select:none;transform:translateX(-50%);pointer-events:auto}
-.mini-item.fall{top:-12%;animation:miniFall var(--d,3s) linear forwards}
-.mini-item.rise{top:104%;animation:miniRise var(--d,5s) ease-in forwards}
+/* Objets tapables : zone de touche élargie, animation sur transform (plus fluide que top) */
+.mini-item{position:absolute;top:0;left:0;padding:12px;font-size:32px;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transform:translate3d(-50%,0,0);pointer-events:auto;will-change:transform}
+.mini-item.fall{top:0;animation:miniFall var(--d,3s) linear forwards}
+.mini-item.rise{top:0;animation:miniRise var(--d,5s) ease-in forwards}
 .mini-item.still{animation:miniPop .45s cubic-bezier(.2,1.4,.4,1) both}
 .mini-item.pop{opacity:0;transform:translateX(-50%) scale(1.8);transition:opacity .25s,transform .25s;pointer-events:none}
 .mini-item.still.pop{animation:none}
-@keyframes miniFall{from{top:-12%;transform:translateX(-50%) scale(.9)}to{top:104%;transform:translateX(-50%) scale(1.25)}}
-@keyframes miniRise{from{top:104%;transform:translateX(-50%) scale(.9)}to{top:-12%;transform:translateX(-50%) scale(1.25)}}
+@keyframes miniFall{from{transform:translate3d(-50%,-12vh,0) scale(.9)}to{transform:translate3d(-50%,108vh,0) scale(1.25)}}
+@keyframes miniRise{from{transform:translate3d(-50%,108vh,0) scale(.9)}to{transform:translate3d(-50%,-12vh,0) scale(1.25)}}
 @keyframes miniPop{from{transform:translateX(-50%) scale(0)}to{transform:translateX(-50%) scale(1)}}
 .mini-res{margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.06);border-left:4px solid #ffd38c;text-align:left;line-height:1.55;animation:rise .5s ease both}
 #mini-res-title{font-weight:800;font-size:1.05rem;color:#ffd38c;margin-bottom:6px}
@@ -255,6 +258,8 @@ body.in-mini .mini-area{display:block}
   <h1>The end 🎂</h1>
   <p>Merci d'avoir joué pour Loli !</p>
   <button id="end-write" class="btn" style="width:auto;padding:12px 26px">✍️ Laisser un mot dans le cahier</button>
+  <button id="end-replay" class="btn" style="width:auto;padding:12px 26px">🔁 Rejouer</button>
+  <button id="end-menu" class="ghost">🏠 Menu principal</button>
   <p>Tu peux aussi fermer cette page.</p>
 </div>
 
@@ -373,8 +378,7 @@ body.in-mini .mini-area{display:block}
       </div>
       <p class="credits-hint">Survole ou touche le message pour le mettre en pause</p>
       <button id="end-write-now" class="ghost">✍️ Laisser un mot dans le cahier</button>
-      <button id="replay" class="btn">Rejouer</button>
-    </section>
+          </section>
 
   </main>
 </div>
@@ -683,7 +687,7 @@ function end(){
 function startCredits(){
   const wrap = $('credits-wrap'), inner = $('credits');
   const words = FINAL_MSG.split(/\s+/).length;
-  const dur = Math.max(35, words * 0.25); // défilement deux fois plus rapide (environ 45 secondes)
+  const dur = Math.max(30, words * 0.2); // défilement légèrement plus rapide (environ 35 secondes)
   wrap.classList.remove('paused');
   wrap.style.setProperty('--wh', wrap.clientHeight + 'px');
   inner.style.setProperty('--ih', inner.offsetHeight + 'px');
@@ -1009,7 +1013,10 @@ function spawnItem(M){
     el.style.setProperty('--d', (a + Math.random() * (b - a)) + 's');
     el.addEventListener('animationend', () => el.remove());
   }
-  el.addEventListener('pointerdown', () => hitItem(el, M));
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); // pas de sélection, pas de menu, pas de zoom
+    hitItem(el, M);
+  });
   $('mini-area').appendChild(el);
 }
 
@@ -1163,9 +1170,22 @@ $('chap-go').addEventListener('click', () => {
 $('next').addEventListener('click', next);
 $('validate').addEventListener('click', answer);
 $('joker').addEventListener('click', joker);
-$('replay').addEventListener('click', () => { goFull(); start(); });
+$('end-replay').addEventListener('click', () => { clearTimeout(endTimer); goFull(); start(); });
+$('end-menu').addEventListener('click', () => {
+  clearTimeout(endTimer);
+  clearMini();
+  miniCfg = null;
+  clearConfetti();
+  $('fx').innerHTML = '';
+  $('theend').hidden = true;
+  home();
+});
 $('end-write-now').addEventListener('click', () => openGuestbook('end'));
 $('mini-go').addEventListener('click', goNext);
+// Zone de jeu : aucune sélection de texte, aucun menu contextuel, aucun défilement pendant les taps
+['selectstart', 'contextmenu', 'dragstart'].forEach(ev =>
+  $('mini-area').addEventListener(ev, e => e.preventDefault()));
+$('mini-area').addEventListener('touchstart', e => e.preventDefault(), {passive: false});
 // Quand le défilement est arrivé en haut : « The end » puis tentative de fermeture
 $('credits').addEventListener('animationend', e => {
   if (e.animationName === 'creditsUp') showTheEnd();
