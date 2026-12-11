@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le quiz de Loli · Weplay</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#fff8fb;background:#2a0f33;min-height:100vh;overflow-x:hidden;
+}
+
+/* Fond : calque plein écran avec fondu + léger zoom à chaque changement */
+#bg{position:fixed;inset:0;z-index:-1;background:#2a0f33 center/cover no-repeat}
+#bg.swap{animation:bgIn 1.2s ease both}
+@keyframes bgIn{from{opacity:.2;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}
+
+/* Voile sombre au centre pour garder le texte lisible */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(20,6,28,.86) 0%,rgba(20,6,28,.74) 55%,rgba(20,6,28,.5) 100%);
+}
+
+.app{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{
+  width:100%;max-width:560px;overflow:hidden;
+  background:rgba(25,8,35,.8);
+  border:1px solid rgba(255,211,140,.35);
+  border-radius:22px;padding:clamp(20px,4vw,32px);
+  box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,211,140,.05);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  text-align:center;position:relative;
+}
+
+/* Changement d'écran */
+.screen{display:none}
+.screen.active{display:block;animation:fade .5s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+
+/* Titres */
+h1{
+  font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin-bottom:8px;
+  background:linear-gradient(90deg,#ffd38c,#f7a8d0,#ffd38c);background-size:200% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 4s linear infinite,floaty 3.5s ease-in-out infinite;
+}
+@keyframes shimmer{to{background-position:200% center}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+h2{font-size:clamp(1.15rem,3.6vw,1.45rem);line-height:1.35;margin:14px 0 18px;text-align:left;animation:slideIn .5s ease both}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.sub{color:#f3b9d8;font-size:.95rem;margin-bottom:16px;letter-spacing:.3px}
+p.text{line-height:1.6;color:#f7eef5;font-size:1rem}
+
+/* Décor : étoiles et ballons */
+.sparkle{position:absolute;color:#ffd38c;pointer-events:none;font-size:14px;opacity:.8;animation:twinkle 2.4s ease-in-out infinite}
+.sparkle.s1{top:10px;left:14px}
+.sparkle.s2{top:18px;right:20px;animation-delay:.8s;font-size:18px}
+.sparkle.s3{bottom:14px;left:24px;animation-delay:1.6s}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+.balloon{position:absolute;bottom:-70px;font-size:26px;pointer-events:none;opacity:.85;animation:balloonUp 11s ease-in infinite}
+@keyframes balloonUp{0%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-260px) rotate(6deg)}100%{transform:translateY(-560px) rotate(-6deg);opacity:0}}
+
+/* Gâteau : bougies qui s'allument */
+.candles{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:10px 0 2px;font-size:17px}
+.candle{opacity:.22;filter:grayscale(1);transition:opacity .5s,filter .5s,transform .5s}
+.candle.lit{opacity:1;filter:none;animation:flick 1.3s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scale(1)}50%{transform:scale(1.2) translateY(-1px)}}
+
+/* Barre de progression */
+.top{display:flex;justify-content:space-between;font-size:.9rem;color:#ffd38c;font-weight:600}
+.progress{height:8px;background:rgba(255,255,255,.15);border-radius:999px;margin-top:10px;overflow:hidden}
+#bar{height:100%;width:0;border-radius:999px;position:relative;overflow:hidden;background:linear-gradient(90deg,#f7c873,#e879a6);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+#bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:sheen 2.2s ease-in-out infinite}
+@keyframes sheen{to{transform:translateX(100%)}}
+
+/* Options */
+.options{display:grid;gap:10px;text-align:left}
+.opt{
+  width:100%;min-height:52px;display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:14px;cursor:pointer;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);
+  color:#fff8fb;font:inherit;font-size:1rem;text-align:left;
+  animation:optIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);
+  transition:background .2s,border-color .2s,transform .15s,box-shadow .2s,opacity .4s;
+}
+@keyframes optIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.opt:hover:not(:disabled){background:rgba(255,255,255,.16);border-color:#ffd38c;transform:translateX(4px);box-shadow:0 0 14px rgba(255,211,140,.2)}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt:disabled{cursor:default}
+.letter{flex:0 0 30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#ffd38c;color:#2a0f33;font-weight:800;font-size:.9rem;transition:transform .3s}
+.opt:hover:not(:disabled) .letter{transform:rotate(-12deg) scale(1.08)}
+.opt.correct{background:rgba(72,199,142,.28);border-color:#48c78e;animation:pulseOk .6s ease}
+.opt.wrong{background:rgba(255,99,132,.25);border-color:#ff6384;animation:shake .5s ease}
+.opt.dim{opacity:.45}
+.opt.gone{opacity:.12;pointer-events:none;transform:scale(.97)}
+@keyframes pulseOk{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+
+/* Coup de pouce */
+.joker{margin-top:14px;background:transparent;border:1px dashed #ffd38c;color:#ffd38c;border-radius:999px;padding:8px 16px;font:inherit;font-size:.9rem;cursor:pointer;transition:opacity .3s}
+.joker:hover:not(:disabled){background:rgba(255,211,140,.12)}
+.joker:disabled{opacity:.35;cursor:default}
+
+/* Feedback */
+.feedback{margin-top:16px;padding:14px 16px;border-radius:14px;text-align:left;background:rgba(255,255,255,.06);border-left:4px solid #ffd38c;line-height:1.5;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.feedback.ok{border-left-color:#48c78e}
+.feedback.ko{border-left-color:#ff6384}
+#fb-title{font-weight:800;font-size:1.05rem;margin-bottom:4px}
+[hidden]{display:none !important}
+
+/* Récompense Loli */
+.reward{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:12px}
+.reward img{width:min(190px,58vw);aspect-ratio:3/4;object-fit:cover;border-radius:16px;border:2px solid #ffd38c;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:rewardIn .8s cubic-bezier(.2,1.4,.4,1) both}
+.reward .fallback{font-size:84px;animation:rewardIn .8s cubic-bezier(.2,1.4,.4,1) both}
+.reward .cap{font-weight:800;color:#ffd38c;text-align:center}
+@keyframes rewardIn{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
+
+/* Boutons */
+.btn{
+  display:block;width:100%;margin-top:18px;padding:14px 18px;border:none;border-radius:999px;cursor:pointer;
+  background:linear-gradient(90deg,#f7c873,#e879a6);background-size:200% auto;color:#2a0f33;
+  font:inherit;font-weight:800;font-size:1.05rem;
+  box-shadow:0 6px 18px rgba(232,121,166,.35);
+  transition:transform .2s,box-shadow .2s,background-position .4s,opacity .3s;
+}
+.btn:hover:not(:disabled){background-position:100% 0;transform:translateY(-2px);box-shadow:0 10px 24px rgba(232,121,166,.45)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.pulse{animation:btnPulse 2s ease-in-out infinite}
+@keyframes btnPulse{0%,100%{box-shadow:0 6px 18px rgba(232,121,166,.35)}50%{box-shadow:0 6px 30px rgba(247,200,115,.6)}}
+
+/* Chapitres */
+.chap-num{letter-spacing:3px;color:#f3b9d8;text-transform:uppercase;font-size:.85rem;font-weight:700}
+.chap-emoji{display:block;font-size:64px;margin:12px 0 6px;animation:floaty 3s ease-in-out infinite}
+.chap-title{font-size:clamp(1.5rem,5vw,2rem);color:#ffd38c;margin-bottom:10px}
+.chap-text{color:#f7eef5;line-height:1.6}
+
+/* Fin */
+.score{font-size:clamp(2rem,7vw,2.8rem);font-weight:900;color:#ffd38c;margin:8px 0 4px;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.end-title{font-size:1.15rem;font-weight:700;color:#f3b9d8;margin:6px 0 16px;line-height:1.4;animation:rise .6s .2s ease both}
+
+/* Message final défilant (du bas vers le haut) */
+.credits-wrap{
+  position:relative;height:min(320px,48vh);overflow:hidden;
+  border:1px solid rgba(255,211,140,.25);border-radius:14px;background:rgba(255,255,255,.06);
+  -webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);
+  mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);
+}
+.credits{
+  position:absolute;left:0;right:0;top:0;padding:16px 18px;text-align:left;
+  line-height:1.7;font-size:1rem;color:#fff8fb;will-change:transform;
+  animation:creditsUp var(--dur,60s) linear both;
+}
+.credits-wrap.paused .credits{animation-play-state:paused}
+@keyframes creditsUp{from{transform:translateY(var(--wh,320px))}to{transform:translateY(calc(-1 * var(--ih,600px)))}}
+.credits-hint{font-size:.8rem;color:#f3b9d8;margin-top:8px;opacity:.85}
+.ghost{background:transparent;border:1px solid rgba(255,211,140,.5);color:#ffd38c;border-radius:999px;padding:8px 16px;font:inherit;font-size:.9rem;cursor:pointer;margin-top:10px}
+.ghost:hover{background:rgba(255,211,140,.12)}
+
+/* Effets en pluie (confettis, flocons, cœurs, bougies...) */
+.fx-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.fx{position:absolute;top:-40px;font-size:var(--s,20px);opacity:.95;animation:fxDown var(--t,4s) linear forwards}
+.fx.up{top:auto;bottom:-40px;animation:fxUp var(--t,4s) ease-out forwards}
+@keyframes fxDown{to{transform:translate3d(var(--dx,0),110vh,0) rotate(var(--r,360deg))}}
+@keyframes fxUp{to{transform:translate3d(var(--dx,0),-115vh,0) rotate(var(--r,0deg));opacity:0}}
+
+/* Toast de combo */
+#toast{
+  position:fixed;top:14px;left:50%;z-index:6;padding:10px 18px;border-radius:999px;
+  background:linear-gradient(90deg,#f7c873,#e879a6);color:#2a0f33;font-weight:800;
+  transform:translate(-50%,-150%);transition:transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none;
+}
+#toast.show{transform:translate(-50%,0)}
+
+/* Mini-jeux */
+.mini-num{display:block;letter-spacing:2px;color:#f3b9d8;text-transform:uppercase;font-size:.8rem;font-weight:700}
+.mini-title{font-size:clamp(1.3rem,4.5vw,1.8rem);color:#ffd38c;margin:6px 0 4px;text-align:center;animation:none}
+.mini-hint{font-size:.95rem;color:#f7eef5;line-height:1.5}
+.mini-top{display:flex;justify-content:space-between;color:#ffd38c;font-weight:700;margin-top:10px;font-size:.95rem}
+/* Zone de jeu en plein écran : les objets tombent sur tout l'écran, sans cadre */
+.mini-area{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;overflow:hidden;touch-action:manipulation}
+body.in-mini .mini-area{display:block}
+.mini-item{position:absolute;font-size:30px;line-height:1;cursor:pointer;user-select:none;transform:translateX(-50%);pointer-events:auto}
+.mini-item.fall{top:-12%;animation:miniFall var(--d,3s) linear forwards}
+.mini-item.rise{top:104%;animation:miniRise var(--d,5s) ease-in forwards}
+.mini-item.still{animation:miniPop .45s cubic-bezier(.2,1.4,.4,1) both}
+.mini-item.pop{opacity:0;transform:translateX(-50%) scale(1.8);transition:opacity .25s,transform .25s;pointer-events:none}
+.mini-item.still.pop{animation:none}
+@keyframes miniFall{from{top:-12%;transform:translateX(-50%) scale(.9)}to{top:104%;transform:translateX(-50%) scale(1.25)}}
+@keyframes miniRise{from{top:104%;transform:translateX(-50%) scale(.9)}to{top:-12%;transform:translateX(-50%) scale(1.25)}}
+@keyframes miniPop{from{transform:translateX(-50%) scale(0)}to{transform:translateX(-50%) scale(1)}}
+.mini-res{margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.06);border-left:4px solid #ffd38c;text-align:left;line-height:1.55;animation:rise .5s ease both}
+#mini-res-title{font-weight:800;font-size:1.05rem;color:#ffd38c;margin-bottom:6px}
+
+/* The end */
+.theend{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,6,28,.94);text-align:center;animation:fade .8s ease both}
+.theend h1{font-size:clamp(2.4rem,9vw,4rem)}
+.theend p{color:#f3b9d8;max-width:420px;line-height:1.5;padding:0 18px}
+
+/* Espace Loli (édition du quiz) */
+.ed-list{display:grid;gap:12px;text-align:left;max-height:56vh;overflow:auto;padding:4px 4px 8px;margin-top:12px}
+.ed-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,211,140,.25);border-radius:14px;padding:12px;display:grid;gap:8px}
+.ed-num{font-size:.8rem;letter-spacing:1px;color:#f3b9d8;font-weight:700;text-transform:uppercase}
+.ed-q,.ed-o,.ed-rep,#pwd-input{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff8fb;font:inherit;font-size:.95rem}
+.ed-opt{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ed-opt input[type=radio]{accent-color:#48c78e;width:18px;height:18px;flex:0 0 18px}
+.ed-opt .letter{flex:0 0 26px;height:26px;font-size:.8rem}
+.ed-o{flex:1}
+.ed-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.ed-actions .btn{margin-top:0;flex:1 1 170px}
+
+/* Option choisie (pas encore validée) */
+.opt.sel:not(.correct):not(.wrong){border-color:#ffd38c;background:rgba(255,211,140,.18);box-shadow:0 0 0 2px rgba(255,211,140,.35) inset}
+
+/* Cahier des remerciements */
+.book-list{display:grid;gap:10px;text-align:left;max-height:48vh;overflow:auto;margin-top:12px;padding:2px}
+.book-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,211,140,.25);border-radius:14px;padding:12px 14px;animation:rise .5s ease both}
+.book-name{font-weight:800;color:#ffd38c}
+.book-date{font-size:.75rem;color:#f3b9d8;margin-left:8px}
+.book-msg{margin-top:6px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.gb-input{width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff8fb;font:inherit;font-size:1rem}
+.gb-err{color:#ff9fb4;min-height:1.2em;margin-top:8px}
+/* Formulaire du cahier ouvert par-dessus l'écran de fin, sans interrompre le défilement */
+#gb.gb-over{display:block;position:absolute;inset:0;z-index:8;overflow:auto;padding:clamp(20px,4vw,32px);background:rgba(25,8,35,.97);border-radius:22px}
+
+/* Respect des préférences d'accessibilité */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  .fx-layer,.balloon{display:none}
+  .credits-wrap{height:auto;max-height:50vh;overflow:auto;-webkit-mask-image:none;mask-image:none}
+  .credits{position:static;animation:none}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="fx" class="fx-layer"></div>
+<div id="toast"></div>
+<div id="mini-area" class="mini-area"></div>
+<div id="theend" class="theend" hidden>
+  <h1>The end 🎂</h1>
+  <p>Merci d'avoir joué pour Loli !</p>
+  <button id="end-write" class="btn" style="width:auto;padding:12px 26px">✍️ Laisser un mot dans le cahier</button>
+  <p>Tu peux aussi fermer cette page.</p>
+</div>
+
+<div class="app">
+  <main class="card">
+
+    <!-- ACCUEIL -->
+    <section id="home" class="screen active">
+      <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+      <span class="balloon" style="left:6%;animation-delay:0s">🎈</span>
+      <span class="balloon" style="left:82%;animation-delay:3.5s">🎈</span>
+      <span class="balloon" style="left:48%;animation-delay:7s">🎈</span>
+      <h1>Le quiz de Loli 🎂</h1>
+      <p class="sub">Édition vocal Weplay · lolilol</p>
+      <p class="text">12 questions en 3 chapitres pour savoir si tu connais vraiment la reine du jour. Un clic par réponse, une anecdote à lire, et un coup de pouce de la meute à utiliser une seule fois.</p>
+      <button id="start" class="btn pulse">Commencer le quiz</button>
+      <button id="edit-open" class="ghost" style="margin-top:12px">⚙️ Espace Loli</button>
+      <button id="book-open" class="ghost" style="margin-top:12px">📖 Cahier des remerciements</button>
+    </section>
+
+    <!-- CHAPITRE -->
+    <section id="chap" class="screen">
+      <span class="chap-num" id="chap-num"></span>
+      <span class="chap-emoji" id="chap-emoji"></span>
+      <h1 class="chap-title" id="chap-title" style="animation:none;-webkit-text-fill-color:initial;color:#ffd38c;background:none"></h1>
+      <p class="chap-text" id="chap-text"></p>
+      <button id="chap-go" class="btn pulse">C'est parti →</button>
+    </section>
+
+    <!-- QUESTIONS -->
+    <section id="quiz" class="screen">
+      <div class="candles" id="candles"></div>
+      <div class="top"><span id="counter"></span><span id="score-live"></span></div>
+      <div class="progress"><div id="bar"></div></div>
+      <h2 id="question"></h2>
+      <div id="options" class="options"></div>
+      <button id="joker" class="joker">🐺 Coup de pouce (1 fois)</button>
+      <button id="validate" class="btn" hidden>Valider ma réponse ✔</button>
+      <div id="feedback" class="feedback" hidden>
+        <p id="fb-title"></p>
+        <p id="fb-text"></p>
+        <div id="reward" class="reward" hidden>
+          <img id="loli-img" alt="Loli">
+                    <span class="cap" id="loli-cap"></span>
+        </div>
+      </div>
+      <button id="next" class="btn" hidden>Question suivante →</button>
+    </section>
+
+    <!-- ESPACE LOLI -->
+    <section id="pwd" class="screen">
+      <h1>Espace Loli 🔒</h1>
+      <p class="text">Entre le mot de passe pour modifier le quiz.</p>
+      <input id="pwd-input" type="password" placeholder="Mot de passe" autocomplete="off" style="margin-top:14px">
+      <p id="pwd-err" style="color:#ff9fb4;margin-top:8px;min-height:1.2em"></p>
+      <button id="pwd-go" class="btn">Entrer</button>
+      <button id="pwd-back" class="ghost">← Retour</button>
+    </section>
+
+    <section id="edit" class="screen">
+      <h1>Modifier le quiz ✏️</h1>
+      <p class="text">Change les questions, les réponses et les anecdotes. Coche la bonne réponse de chaque question.</p>
+      <div id="edit-list" class="ed-list"></div>
+      <div class="ed-actions">
+        <button id="ed-save" class="btn">Enregistrer</button>
+        <button id="ed-reset" class="ghost">Réinitialiser</button>
+        <button id="ed-back" class="ghost">← Retour</button>
+      </div>
+    </section>
+
+    <!-- CAHIER DES REMERCIEMENTS -->
+    <section id="book" class="screen">
+      <h1>Cahier des remerciements 📖</h1>
+      <p class="text" id="book-count"></p>
+      <div id="book-list" class="book-list"></div>
+      <div class="ed-actions">
+        <button id="book-write" class="btn">✍️ Écrire un mot</button>
+        <button id="book-copy" class="ghost">📋 Copier le cahier</button>
+        <button id="book-back" class="ghost">← Retour</button>
+      </div>
+    </section>
+
+    <section id="gb" class="screen">
+      <h1>Un mot pour Loli 💛</h1>
+      <p class="text">Écris ton nom et ton message. Il rejoindra le cahier.</p>
+      <input id="gb-name" class="gb-input" placeholder="Ton prénom ou ton nom" maxlength="40" style="margin-top:12px">
+      <textarea id="gb-msg" class="gb-input" rows="5" placeholder="Ton message pour Loli…" maxlength="400" style="margin-top:10px"></textarea>
+      <p id="gb-err" class="gb-err"></p>
+      <button id="gb-send" class="btn">Envoyer dans le cahier</button>
+      <button id="gb-back" class="ghost">← Retour</button>
+    </section>
+
+    <!-- MINI-JEUX -->
+    <section id="mini" class="screen">
+      <span class="mini-num" id="mini-num"></span>
+      <h2 class="mini-title" id="mini-title"></h2>
+      <p class="mini-hint" id="mini-hint"></p>
+      <div class="mini-top"><span id="mini-time"></span><span id="mini-score"></span></div>
+      <div id="mini-res" class="mini-res" hidden>
+        <p id="mini-res-title"></p>
+        <p id="mini-res-text"></p>
+      </div>
+      <button id="mini-go" class="btn" hidden>Continuer →</button>
+    </section>
+
+    <!-- FIN -->
+    <section id="end" class="screen">
+      <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+      <h1>Résultat 🎉</h1>
+      <div class="score" id="score-final"></div>
+      <p class="end-title" id="end-title"></p>
+      <div id="credits-wrap" class="credits-wrap">
+        <div id="credits" class="credits"></div>
+      </div>
+      <p class="credits-hint">Survole ou touche le message pour le mettre en pause</p>
+      <button id="end-write-now" class="ghost">✍️ Laisser un mot dans le cahier</button>
+      <button id="replay" class="btn">Rejouer</button>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const DEFAULT_QUESTIONS = [
+  {q:"Surnom en plus de lolilol ?", o:["Mme Zouk","La Reine du Nord","Miss Patate","Louve d'Or"], a:0,
+   rep:"Mme Zouk !", fx:{e:['✨','⭐','💫'], up:false}},
+  {q:"Rôle actuel dans Loups Solidaires ?", o:["Simple recrue","Trésorière du groupe","Adjointe (sévère, drôle et bavarde)","Secrétaire générale"], a:2,
+   rep:"Adjointe, après avoir aussi été cheffe de famille à l'époque !", fx:{e:['🐺','🐾'], up:false}},
+  {q:"Âge minimum affiché pour Loups Solidaires ?", o:["18 ans","25 ans","30 ans","40 ans"], a:2,
+   rep:"30 ans minimum !", fx:{e:['🎈','🎉'], up:true}},
+  {q:"Que signifie « cp » en jeu (avec Assa) ?", o:["Carte de paiement","Complice / couple en jeu","Compte partagé","Chat privé"], a:1,
+   rep:"Complice / couple en jeu !", fx:{e:['💞','💖'], up:true}},
+  {q:"Classique du quotidien quand il fait frais ?", o:["Des tongs en pleine saison","Un rhume qui traîne dès que la fraîcheur s'installe","Une envie de glace à la vanille","Des sorties à vélo sans manteau"], a:1,
+   rep:"Un rhume qui traîne dès que la fraîcheur s'installe !", fx:{e:['❄️','⛄','🧣'], up:false}},
+  {q:"Comment protège-t-elle son fils Wassim ?", o:["En le couvant sans jamais bouger","En lui imposant des règles très strictes","Comme une louve","En le laissant tout gérer seul"], a:2,
+   rep:"Comme une louve !", fx:{e:['🐾','💛'], up:false}},
+  {q:"Quelle créature la protège selon l'histoire ?", o:["Un aigle doré","Un dragon de cristal","Le phénix du futur","Un griffon des montagnes"], a:2,
+   rep:"Le phénix du futur !", fx:{e:['🔥','🪶','✨'], up:true}},
+  {q:"Deux détails physiques caractéristiques ?", o:["Yeux verts et cheveux raides","Yeux bleus et bouclettes","Yeux noisette et frange droite","Yeux gris et cheveux courts"], a:1,
+   rep:"Yeux bleus et bouclettes !", fx:{e:['💙','🫧'], up:true}},
+  {q:"Coup de mou ou peine ?", o:["Lui envoyer un long silence","Lui faire la morale","Changer de sujet immédiatement","Calme, écoute ou rire pour changer les idées"], a:3,
+   rep:"Selon l'humeur : calme, écoute ou rire pour changer les idées !", fx:{e:['🌈','☀️','🌸'], up:false}},
+  {q:"Face à un problème ou une décision ?", o:["Attendre que ça passe tout seul","Décider au hasard sans y penser","Tout reporter à la semaine suivante","Réfléchir longtemps, foncer ou garder du recul selon la situation"], a:3,
+   rep:"À débattre en vocal selon la situation !", fx:{e:['⭐','🎯','💡'], up:false}},
+  {q:"Dans un groupe d'amis ?", o:["Rester en retrait sans participer","Imposer ses choix à tout le monde","Partir discrètement avant la fin","Écouter, organiser, vanner ou rassembler selon l'ambiance"], a:3,
+   rep:"Une présence bien vivante et complice !", fx:{e:['🥳','🎊','🎉'], up:false}},
+  {q:"Esprit de la soirée d'anniversaire ?", o:["Faire un bilan strict de l'année","Rester sérieux du début à la fin","Organiser une réunion de travail","Célébrer Loli en rigolant ensemble"], a:3,
+   rep:"Célébrer Loli en rigolant ensemble !", fx:{e:['🎂','🎁','🎉'], up:true}}
+];
+
+// Questions modifiables depuis l'Espace Loli (sauvegardées sur l'appareil)
+const EDIT_KEY = 'loli_quiz_questions_v1';
+const EDIT_PASSWORD = 'franchement';
+function loadQuestions(){
+  try {
+    const raw = localStorage.getItem(EDIT_KEY);
+    if (raw){
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length === DEFAULT_QUESTIONS.length){
+        return arr.map((x, k) => ({...x, fx: DEFAULT_QUESTIONS[k].fx}));
+      }
+    }
+  } catch (e) {}
+  return DEFAULT_QUESTIONS.map(q => ({...q, o:[...q.o]}));
+}
+let QUESTIONS = loadQuestions();
+let selected = null; // option choisie, pas encore validée
+
+// Chapitres : affichés avant les questions 1, 5 et 9
+const CHAPTERS = [
+  {n:'Chapitre 1', t:'Les bases', p:'Surnoms, rôles et premiers secrets de la reine.', e:'🎂', bg:2},
+  {n:'Chapitre 2', t:'La famille', p:'Wassim, la meute et les coups de froid.', e:'🐺', bg:4},
+  {n:'Chapitre 3', t:'La fête', p:'Humeurs, décisions et esprit de fête.', e:'🔥', bg:6}
+];
+
+// Paliers de score (du plus haut au plus bas)
+const TITLES = [
+  {min:12, t:"Sans-faute : Loli n'a pas besoin de quiz, elle EST le quiz. 👑"},
+  {min:10, t:"Presque parfaite : quelques points sur la table, mais le trône reste le sien. 🐺"},
+  {min:8,  t:"Louve d'Or confirmée : tu connais la maison sur le bout des doigts. ✨"},
+  {min:6,  t:"Adjointe en formation : le cœur est là, la mémoire fait une petite sieste. 😴"},
+  {min:4,  t:"Miss Patate assumée : ça se corse, mais on t'aime quand même. 🥔"},
+  {min:0,  t:"Plutôt Miss Patate que Reine : rejoue, la revanche se joue en vocal ! 🎤"}
+];
+
+// Photos de Loli : mets tes propres images dans le même dossier (loli1.jpg à loli4.jpg).
+// Si elles sont absentes, un emoji couronne s'affiche à la place.
+const LOLI_PICS = ['loli1.jpg','loli2.jpg','loli3.jpg','loli4.jpg'];
+const LOLI_CAPS = ["Mme Zouk approuve !","Louve d'Or en action","La reine valide 👑","Selfie de victoire !"];
+
+const FINAL_MSG = "Joyeux anniversaire, Loli ! Que ce soit en tant que lolilol, Mme Zouk, ancienne cheffe ou redoutable Adjointe des Loups Solidaires, tu mets toujours du relief, du rire et de la vie dans le salon. Derrière ton franc-parler, ton second degré et ton côté guerrière, il y a surtout un grand cœur, une vraie sensibilité, une maman louve incroyable pour Wassim, une complice en or avec Assa et une énergie qui fait du bien — même quand la fraîcheur te colle un bon rhume ! Que le phénix du futur veille sur toi, que tes bouclettes et ton regard bleu brillent encore longtemps, et que cette nouvelle année t'apporte plein de fous rires, de musique, de douceur et de moments qui te font te sentir pleinement vivante. Merci d'être toi, tout simplement. Et merci d'avoir participé et d'être venu pour Loli ! Alors au lieu d'applaudir et de vous goinfrer le gâteau, allez dans votre sac et envoyez un maximum de cadeaux à la reine du jour !";
+
+const $ = id => document.getElementById(id);
+let i = 0, score = 0, locked = false, streak = 0, jokerUsed = false, curChap = 0, readTimer = null, busyUntil = 0;
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+function setBg(n){
+  const bg = $('bg');
+  bg.style.backgroundImage = `url('bg${n}.jpg')`;
+  bg.classList.remove('swap');
+  void bg.offsetWidth;
+  bg.classList.add('swap');
+}
+function home(){ setBg(1); show('home'); }
+
+function start(){
+  i = 0; score = 0; streak = 0; jokerUsed = false;
+  document.querySelectorAll('.candle').forEach(c => c.classList.remove('lit'));
+  clearTimeout(readTimer);
+  clearConfetti();
+  $('fx').innerHTML = '';
+  $('theend').hidden = true;
+  clearMini();
+  miniCfg = null;
+  miniTotal = 0;
+  showChapter(0);
+}
+
+function showChapter(c){
+  curChap = c;
+  const C = CHAPTERS[c];
+  show('chap');
+  setBg(C.bg);
+  $('chap-num').textContent = C.n;
+  $('chap-emoji').textContent = C.e;
+  $('chap-title').textContent = C.t;
+  $('chap-text').textContent = C.p;
+}
+
+function loadQ(){
+  locked = false;
+  // Petite pause le temps que les options et les effets s'affichent : pas de clic involontaire
+  busyUntil = Date.now() + 900;
+  show('quiz');
+  setBg((i % 8) + 1);
+  const Q = QUESTIONS[i];
+  $('counter').textContent = `Question ${i + 1} / ${QUESTIONS.length}`;
+  $('score-live').textContent = `Score : ${score}`;
+  $('bar').style.width = (i / QUESTIONS.length * 100) + '%';
+  $('question').textContent = Q.q;
+  $('joker').disabled = jokerUsed;
+  $('joker').textContent = jokerUsed ? '🐺 Coup de pouce utilisé' : '🐺 Coup de pouce (1 fois)';
+
+  const box = $('options');
+  box.innerHTML = '';
+  Q.o.forEach((txt, k) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.dataset.k = k;
+    b.style.setProperty('--d', (k * 0.08) + 's');
+    const L = document.createElement('span');
+    L.className = 'letter';
+    L.textContent = 'ABCD'[k];
+    const T = document.createElement('span');
+    T.textContent = txt;
+    b.append(L, T);
+    b.addEventListener('click', () => choose(k));
+    box.appendChild(b);
+  });
+  $('feedback').hidden = true;
+  $('next').hidden = true;
+  selected = null;
+  $('validate').hidden = true;
+  clearTimeout(readTimer);
+  // Ambiance thématique : quelques emojis du thème de la question qui flottent
+  fire(Q.fx.e, Q.fx.up, 6);
+}
+
+// Coup de pouce : retire deux mauvaises réponses (une seule fois par partie)
+function joker(){
+  if (locked || jokerUsed || Date.now() < busyUntil) return;
+  const Q = QUESTIONS[i];
+  const wrong = [0,1,2,3].filter(n => n !== Q.a);
+  wrong.sort(() => Math.random() - 0.5);
+  const removed = wrong.slice(0, 2);
+  if (selected !== null && removed.includes(selected)){
+    selected = null;
+    $('validate').hidden = true;
+  }
+  removed.forEach(n => {
+    document.querySelector(`.opt[data-k="${n}"]`).classList.add('gone');
+    document.querySelector(`.opt[data-k="${n}"]`).disabled = true;
+  });
+  jokerUsed = true;
+  $('joker').disabled = true;
+  $('joker').textContent = '🐺 Coup de pouce utilisé';
+}
+
+// Choisir une réponse ne la valide pas : on peut en changer tant que « Valider » n'est pas cliqué
+function choose(k){
+  if (locked || Date.now() < busyUntil) return;
+  const btn = document.querySelector(`.opt[data-k="${k}"]`);
+  if (!btn || btn.classList.contains('gone')) return;
+  selected = k;
+  document.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', +b.dataset.k === k));
+  $('validate').hidden = false;
+}
+
+function answer(){
+  const k = selected;
+  if (locked || k === null || Date.now() < busyUntil) return;
+  locked = true;
+  $('validate').hidden = true;
+  const Q = QUESTIONS[i];
+  const ok = k === Q.a;
+
+  document.querySelectorAll('.opt').forEach(b => {
+    const n = +b.dataset.k;
+    b.disabled = true;
+    if (n === Q.a) b.classList.add('correct');
+    else if (n === k) b.classList.add('wrong');
+    else if (!b.classList.contains('gone')) b.classList.add('dim');
+  });
+
+  if (ok){
+    score++;
+    streak++;
+    document.querySelectorAll('.candle')[i].classList.add('lit');
+    fire(Q.fx.e, Q.fx.up, 22);
+    if (streak >= 3) toast(`🔥 Combo x${streak} !`);
+  } else {
+    streak = 0;
+    fire(['😅','🙈'], false, 8);
+  }
+
+  $('fb-title').textContent = ok ? '✅ Juste !' : '❌ Raté !';
+  $('fb-text').textContent = (ok ? '' : `La bonne réponse : ${'ABCD'[Q.a]}) ${Q.o[Q.a]}. `) + Q.rep;
+  $('feedback').className = 'feedback ' + (ok ? 'ok' : 'ko');
+  $('feedback').hidden = false;
+
+  if (ok) showReward();
+  else $('reward').hidden = true;
+
+  $('score-live').textContent = `Score : ${score}`;
+  $('bar').style.width = ((i + 1) / QUESTIONS.length * 100) + '%';
+  const label = i === QUESTIONS.length - 1 ? 'Voir mon résultat 🎉' : 'Question suivante →';
+  $('next').hidden = false;
+  lockNext(label, 5);
+}
+
+// Le bouton suivant reste bloqué quelques secondes : le temps de lire l'anecdote
+function lockNext(label, sec){
+  const b = $('next');
+  let s = sec;
+  b.disabled = true;
+  b.textContent = `Lis l'anecdote… ${s}`;
+  clearTimeout(readTimer);
+  const tick = () => {
+    s--;
+    if (s <= 0){
+      b.disabled = false;
+      b.textContent = label;
+      return;
+    }
+    b.textContent = `Lis l'anecdote… ${s}`;
+    readTimer = setTimeout(tick, 1000);
+  };
+  readTimer = setTimeout(tick, 1000);
+}
+
+// Photo de récompense : affichée seulement si l'image existe (aucun emoji de remplacement)
+// Photos en boucle aléatoire : on les parcourt toutes, dans un ordre mélangé, avant de recommencer
+let picDeck = [];
+function nextPic(){
+  if (!picDeck.length) picDeck = LOLI_PICS.map((_, k) => k).sort(() => Math.random() - 0.5);
+  return picDeck.pop();
+}
+function showReward(){
+  const img = $('loli-img');
+  img.hidden = false;
+  $('reward').hidden = true;
+  img.onload = () => { $('reward').hidden = false; };
+  // Jusqu'à la question 3 : légende. À partir de la question 4 : photos seules.
+  const late = i >= 3;
+  $('loli-cap').hidden = late;
+  if (!late) $('loli-cap').textContent = LOLI_CAPS[Math.floor(Math.random() * LOLI_CAPS.length)];
+  const src = LOLI_PICS[nextPic()];
+  // Si la même photo est déjà chargée, le navigateur ne renvoie pas d'événement « load » : on affiche tout de suite
+  if (img.getAttribute('src') === src && img.complete && img.naturalWidth > 0) $('reward').hidden = false;
+  img.src = src;
+}
+
+// Ordre : Chapitre 1 > jeu bougies > Q1-4 > jeu soda > Chapitre 2 > Q5-8 > jeu cadeaux > Chapitre 3 > Q9-12 > pluie finale
+function next(){
+  if (!$('next').disabled && !$('next').hidden){
+    if (i === QUESTIONS.length - 1) return startRain();
+    i++;
+    if (i === 4) return runMini('soda', () => showChapter(1));
+    if (i === 8) return runMini('gifts', () => showChapter(2));
+    loadQ();
+  }
+}
+
+function end(){
+  setBg(8);
+  show('end');
+  const t = TITLES.find(x => score >= x.min);
+  countUp($('score-final'), score, QUESTIONS.length);
+  $('end-title').textContent = t.t;
+  $('credits').textContent = FINAL_MSG;
+  startCredits();
+  launchConfetti();
+}
+
+// Défilement lent du message, du bas vers le haut
+function startCredits(){
+  const wrap = $('credits-wrap'), inner = $('credits');
+  const words = FINAL_MSG.split(/\s+/).length;
+  const dur = Math.max(35, words * 0.25); // défilement deux fois plus rapide (environ 45 secondes)
+  wrap.classList.remove('paused');
+  wrap.style.setProperty('--wh', wrap.clientHeight + 'px');
+  inner.style.setProperty('--ih', inner.offsetHeight + 'px');
+  inner.style.setProperty('--dur', dur + 's');
+  inner.style.animation = 'none';
+  void inner.offsetWidth;
+  inner.style.animation = '';
+}
+const pauseCredits = () => $('credits-wrap').classList.add('paused');
+const resumeCredits = () => $('credits-wrap').classList.remove('paused');
+$('credits-wrap').addEventListener('mouseenter', pauseCredits);
+$('credits-wrap').addEventListener('mouseleave', resumeCredits);
+$('credits-wrap').addEventListener('touchstart', pauseCredits, {passive:true});
+$('credits-wrap').addEventListener('touchend', resumeCredits);
+
+// ---------- Espace Loli : édition du quiz ----------
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function buildEditor(){
+  const box = $('edit-list');
+  box.innerHTML = '';
+  QUESTIONS.forEach((Q, n) => {
+    const card = document.createElement('div');
+    card.className = 'ed-card';
+    const opts = [0,1,2,3].map(k => `
+      <label class="ed-opt">
+        <input type="radio" name="ans${n}" value="${k}" ${k === Q.a ? 'checked' : ''}>
+        <span class="letter">${'ABCD'[k]}</span>
+        <input class="ed-o" value="${esc(Q.o[k])}" placeholder="Réponse ${'ABCD'[k]}">
+      </label>`).join('');
+    card.innerHTML = `
+      <div class="ed-num">Question ${n + 1}</div>
+      <input class="ed-q" value="${esc(Q.q)}" placeholder="Question">
+      ${opts}
+      <textarea class="ed-rep" rows="2" placeholder="Anecdote / vanne">${esc(Q.rep)}</textarea>`;
+    box.appendChild(card);
+  });
+}
+function saveEditor(){
+  const cards = document.querySelectorAll('.ed-card');
+  const out = [];
+  for (let n = 0; n < cards.length; n++){
+    const c = cards[n];
+    const q = c.querySelector('.ed-q').value.trim();
+    const o = [...c.querySelectorAll('.ed-o')].map(x => x.value.trim());
+    const checked = c.querySelector(`input[name="ans${n}"]:checked`);
+    const a = checked ? +checked.value : 0;
+    const rep = c.querySelector('.ed-rep').value.trim();
+    if (!q || o.some(x => !x)){ toast(`Question ${n + 1} : complète tous les champs`); return; }
+    out.push({q, o, a, rep: rep || 'Bien joué !'});
+  }
+  try { localStorage.setItem(EDIT_KEY, JSON.stringify(out)); } catch (e) {}
+  QUESTIONS = out.map((x, k) => ({...x, fx: DEFAULT_QUESTIONS[k].fx}));
+  toast('Enregistré ✨');
+}
+function resetEditor(){
+  if (!confirm('Revenir aux questions d\'origine ?')) return;
+  try { localStorage.removeItem(EDIT_KEY); } catch (e) {}
+  QUESTIONS = loadQuestions();
+  buildEditor();
+  toast('Questions d\'origine restaurées');
+}
+function checkPwd(){
+  if ($('pwd-input').value.trim().toLowerCase() === EDIT_PASSWORD){
+    buildEditor();
+    show('edit');
+  } else {
+    $('pwd-err').textContent = 'Mot de passe incorrect 🙈';
+  }
+}
+$('edit-open').addEventListener('click', () => {
+  $('pwd-input').value = '';
+  $('pwd-err').textContent = '';
+  show('pwd');
+  setTimeout(() => $('pwd-input').focus(), 300);
+});
+$('pwd-go').addEventListener('click', checkPwd);
+$('pwd-input').addEventListener('keydown', e => { if (e.key === 'Enter') checkPwd(); });
+$('pwd-back').addEventListener('click', home);
+$('ed-back').addEventListener('click', home);
+$('ed-save').addEventListener('click', saveEditor);
+$('ed-reset').addEventListener('click', resetEditor);
+
+// ---------- Cahier des remerciements ----------
+// Firebase Firestore (projet loli-hb) : les mots sont partagés entre tous les appareils
+// Si la base n'est pas accessible, le cahier passe en mode local (cet appareil seulement)
+const FB_CONFIG = {
+  apiKey: "AIzaSyDttHuWvnuUCtp54qX5dcoVDvQ85F0_Eas",
+  authDomain: "loli-hb.firebaseapp.com",
+  projectId: "loli-hb",
+  storageBucket: "loli-hb.firebasestorage.app",
+  messagingSenderId: "448754603584",
+  appId: "1:448754603584:web:8fb52bf0e676cb4216b1a5"
+};
+let db = null;
+try {
+  if (typeof firebase !== 'undefined'){
+    if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    db = firebase.firestore();
+  }
+} catch (e) { db = null; }
+const BOOK_KEY = 'loli_guestbook_v1';
+let gbBack = 'book';
+let endTimer = null;
+async function loadBook(){
+  if (db){
+    try {
+      const snap = await db.collection('cahier').orderBy('ts', 'desc').limit(500).get();
+      return snap.docs.map(d => {
+        const e = d.data();
+        return {name: e.name, msg: e.msg, date: new Date(e.ts).toLocaleDateString('fr-FR')};
+      });
+    } catch (e) {}
+    return [];
+  }
+  try {
+    const a = JSON.parse(localStorage.getItem(BOOK_KEY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function saveBook(arr){
+  try { localStorage.setItem(BOOK_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+async function renderBook(){
+  const box = $('book-list');
+  box.innerHTML = '<p class="text">Chargement du cahier…</p>';
+  const list = await loadBook();
+  $('book-count').textContent = list.length ? `${list.length} mot${list.length > 1 ? 's' : ''} dans le cahier` : '';
+  if (!list.length){
+    box.innerHTML = '<p class="text">Le cahier attend ses premiers mots 💛</p>';
+    return;
+  }
+  box.innerHTML = list.map(e => `
+    <div class="book-card">
+      <span class="book-name">${esc(e.name)}</span><span class="book-date">${esc(e.date)}</span>
+      <div class="book-msg">${esc(e.msg)}</div>
+    </div>`).join('');
+}
+function openBook(){ show('book'); renderBook(); }
+function openGuestbook(back){
+  gbBack = back;
+  $('gb-name').value = '';
+  $('gb-msg').value = '';
+  $('gb-err').textContent = '';
+  clearTimeout(endTimer);
+  if (back === 'book'){
+    show('gb');
+  } else {
+    // Depuis l'écran de fin : le formulaire s'ouvre par-dessus, le défilement continue
+    $('theend').hidden = true;
+    $('gb').classList.add('gb-over');
+  }
+  setTimeout(() => $('gb-name').focus(), 300);
+}
+function leaveGuest(){
+  $('gb').classList.remove('gb-over');
+  if (gbBack === 'book') openBook();
+  else if (gbBack === 'theend') $('theend').hidden = false;
+}
+async function sendGuest(){
+  const name = $('gb-name').value.trim();
+  const msg = $('gb-msg').value.trim();
+  if (!name || !msg){
+    $('gb-err').textContent = 'Écris ton nom et ton message 💛';
+    return;
+  }
+  let saved = false;
+  if (db){
+    try {
+      await db.collection('cahier').add({name, msg, ts: Date.now()});
+      saved = true;
+    } catch (e) {}
+  } else {
+    const list = await loadBook();
+    list.unshift({name, msg, date: new Date().toLocaleDateString('fr-FR')});
+    saveBook(list);
+    saved = true;
+  }
+  if (saved){
+    toast('Merci, ton mot est dans le cahier 💛');
+    leaveGuest();
+  } else {
+    $('gb-err').textContent = 'Envoi impossible pour le moment, réessaie dans un instant.';
+  }
+}
+async function copyBook(){
+  const list = await loadBook();
+  const txt = list.map(e => `${e.date} · ${e.name}\n${e.msg}`).join('\n\n') || 'Le cahier est vide.';
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast('Cahier copié 📋');
+  } catch (e) {
+    toast('Copie impossible ici');
+  }
+}
+$('book-open').addEventListener('click', openBook);
+$('book-back').addEventListener('click', home);
+$('book-write').addEventListener('click', () => openGuestbook('book'));
+$('book-copy').addEventListener('click', copyBook);
+$('end-write').addEventListener('click', () => openGuestbook('theend'));
+$('gb-send').addEventListener('click', sendGuest);
+$('gb-back').addEventListener('click', leaveGuest);
+
+// ---------- Mini-jeux ----------
+const RAIN_EMOJIS = ['🎁','🎈','🎂','🍰','🍬','⭐','🎉','🧁','🍭','🥳'];
+const MINI = {
+  candles:{num:'Mini-jeu 1 · Gâteau', title:'Souffle les bougies !', hint:"Tape chaque bougie avant qu'elle ne s'éteigne toute seule.",
+    bg:2, dur:15000, every:300, count:18, mode:'still',
+    result:n => `Tu as soufflé ${n} bougie${n > 1 ? 's' : ''} ! Le gâteau peut être découpé 🎂`},
+  soda:{num:'Mini-jeu 2 · Soda', title:'Fais péter les bulles !', hint:'Tape les bulles de soda qui remontent.',
+    bg:4, dur:15000, every:110, count:150, mode:'rise', emojis:['🫧','🫧','💧'], fallDur:[4,6],
+    result:n => `${n} bulle${n > 1 ? 's' : ''} éclatée${n > 1 ? 's' : ''} 🥤 Ça pétille, la fête est lancée !`},
+  gifts:{num:'Mini-jeu 3 · Cadeaux', title:'Attrape les cadeaux !', hint:'Des cadeaux tombent, tape-les avant qu’ils ne touchent le sol.',
+    bg:6, dur:15000, every:220, count:70, mode:'fall', emojis:['🎁','🎀','🎈'], fallDur:[3,4],
+    result:n => `${n} cadeau${n > 1 ? 'x' : ''} attrapé${n > 1 ? 's' : ''} 🎁 Loli adore les surprises !`},
+  rain:{num:'Final · Pluie de cadeaux', title:'Récolte un maximum !', hint:"Une cinquantaine d'objets tombent pendant 12 secondes. Tape-les tous !",
+    bg:8, dur:12000, every:200, count:50, mode:'fall', emojis:RAIN_EMOJIS, fallDur:[2.4,2.8], auto:12,
+    result:n => `Bravo ! Au total, tu as tapoté ${n} objet${n > 1 ? 's' : ''} pendant les mini-jeux ! 📸 Fais une capture d'écran et compare ton score avec les autres !`}
+};
+
+let miniCfg = null, miniDoneCb = null, miniScore = 0, miniSpawned = 0, miniTapped = 0, miniTotal = 0;
+let miniSpawn = null, miniClock = null, miniAutoTimer = null, miniEnded = false;
+
+function clearMini(){
+  document.body.classList.remove('in-mini');
+  clearInterval(miniSpawn); clearInterval(miniClock); clearInterval(miniAutoTimer);
+  miniSpawn = miniClock = miniAutoTimer = null;
+  $('mini-area').innerHTML = '';
+}
+
+function runMini(kind, done){
+  clearMini();
+  const M = MINI[kind];
+  miniCfg = M; miniDoneCb = done;
+  miniScore = 0; miniSpawned = 0; miniTapped = 0; miniEnded = false;
+  show('mini'); setBg(M.bg);
+  document.body.classList.add('in-mini');
+  $('mini-num').textContent = M.num;
+  $('mini-title').textContent = M.title;
+  $('mini-hint').textContent = M.hint;
+  $('mini-score').textContent = 'Score : 0';
+  $('mini-time').textContent = '';
+  $('mini-res').hidden = true;
+  $('mini-go').hidden = true;
+  const t0 = Date.now();
+  miniSpawn = setInterval(() => {
+    if (miniSpawned >= M.count){ clearInterval(miniSpawn); miniSpawn = null; return; }
+    miniSpawned++;
+    spawnItem(M);
+  }, M.every);
+  miniClock = setInterval(() => {
+    const left = Math.max(0, Math.ceil((M.dur - (Date.now() - t0)) / 1000));
+    $('mini-time').textContent = `⏱ ${left}s`;
+    if (left <= 0) endMini();
+  }, 200);
+}
+
+function spawnItem(M){
+  const el = document.createElement('span');
+  el.className = 'mini-item';
+  el.textContent = M.emojis ? M.emojis[Math.floor(Math.random() * M.emojis.length)] : '🕯️';
+  el.style.left = (6 + Math.random() * 88) + '%';
+  if (M.mode === 'still'){
+    el.classList.add('still');
+    el.style.top = (12 + Math.random() * 70) + '%';
+  } else {
+    el.classList.add(M.mode);
+    const [a, b] = M.fallDur;
+    el.style.setProperty('--d', (a + Math.random() * (b - a)) + 's');
+    el.addEventListener('animationend', () => el.remove());
+  }
+  el.addEventListener('pointerdown', () => hitItem(el, M));
+  $('mini-area').appendChild(el);
+}
+
+function hitItem(el, M){
+  if (el.dataset.done || miniEnded) return;
+  el.dataset.done = '1';
+  el.classList.add('pop');
+  if (M.mode === 'still') el.textContent = '💨';
+  setTimeout(() => el.remove(), 260);
+  miniScore++; miniTapped++; miniTotal++;
+  $('mini-score').textContent = `Score : ${miniScore}`;
+  if (M.mode === 'still' && miniTapped >= M.count) endMini();
+}
+
+function endMini(){
+  if (!miniCfg || miniEnded) return;
+  miniEnded = true;
+  const M = miniCfg;
+  clearInterval(miniSpawn); clearInterval(miniClock);
+  miniSpawn = miniClock = null;
+  document.body.classList.remove('in-mini');
+  $('mini-area').querySelectorAll('.mini-item').forEach(el => el.remove());
+  $('mini-res-title').textContent = 'Bilan';
+  // Le bilan final de la pluie annonce le total de TOUS les objets tapotés pendant les 4 mini-jeux
+  $('mini-res-text').textContent = M.result(M === MINI.rain ? miniTotal : miniScore);
+  $('mini-res').hidden = false;
+  if (M.auto){
+    let s = M.auto;
+    $('mini-time').textContent = `Suite dans ${s}s`;
+    miniAutoTimer = setInterval(() => {
+      s--;
+      if (s <= 0){ goNext(); return; }
+      $('mini-time').textContent = `Suite dans ${s}s`;
+    }, 1000);
+  } else {
+    $('mini-go').hidden = false;
+  }
+}
+
+function goNext(){
+  const d = miniDoneCb;
+  miniDoneCb = null; miniCfg = null;
+  clearMini();
+  if (d) d();
+}
+
+function startRain(){ runMini('rain', end); }
+
+function showTheEnd(){
+  $('theend').hidden = false;
+  // Ne fonctionne que si la page a été ouverte par un script ; sinon le message reste affiché
+  endTimer = setTimeout(() => window.close(), 8000);
+}
+
+// Compteur animé du score
+function countUp(el, value, total){
+  const steps = 20, dur = 900;
+  let s = 0;
+  el.textContent = `0 / ${total}`;
+  const timer = setInterval(() => {
+    s++;
+    el.textContent = `${Math.round(value * s / steps)} / ${total}`;
+    if (s >= steps){ clearInterval(timer); el.textContent = `${value} / ${total}`; }
+  }, dur / steps);
+}
+
+// Pluie d'effets (emojis) : tombe ou monte selon la question
+function fire(emojis, up, n){
+  const layer = $('fx');
+  for (let k = 0; k < n; k++){
+    const s = document.createElement('span');
+    s.className = 'fx' + (up ? ' up' : '');
+    s.textContent = emojis[k % emojis.length];
+    s.style.left = (Math.random() * 100) + 'vw';
+    s.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+    s.style.setProperty('--s', (16 + Math.random() * 12) + 'px');
+    s.style.setProperty('--t', (3 + Math.random() * 2.5) + 's');
+    s.style.setProperty('--r', (Math.random() > .5 ? 360 : -360) + 'deg');
+    s.style.animationDelay = (Math.random() * 0.6) + 's';
+    s.addEventListener('animationend', () => s.remove());
+    layer.appendChild(s);
+  }
+}
+
+// Confettis de fin
+function launchConfetti(){
+  const emojis = ['🎉','🎊','✨','🎂','💛','🌸','⭐'];
+  for (let n = 0; n < 40; n++){
+    const c = document.createElement('span');
+    c.className = 'fx';
+    c.textContent = emojis[n % emojis.length];
+    c.style.left = (Math.random() * 100) + 'vw';
+    c.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+    c.style.setProperty('--s', '18px');
+    c.style.setProperty('--t', (3 + Math.random() * 3) + 's');
+    c.style.animationDelay = (Math.random() * 1.5) + 's';
+    c.dataset.conf = '1';
+    c.addEventListener('animationend', () => c.remove());
+    $('fx').appendChild(c);
+  }
+}
+function clearConfetti(){
+  document.querySelectorAll('[data-conf]').forEach(el => el.remove());
+}
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// Bougies du gâteau (une par question)
+(function buildCandles(){
+  const box = $('candles');
+  for (let n = 0; n < QUESTIONS.length; n++){
+    const c = document.createElement('span');
+    c.className = 'candle';
+    c.textContent = '🕯️';
+    box.appendChild(c);
+  }
+})();
+
+// Plein écran : demandé au premier clic (les navigateurs l'exigent). Sur iPhone, Safari ne le permet pas.
+function goFull(){
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req && !document.fullscreenElement) { try { req.call(el).catch(() => {}); } catch (e) {} }
+}
+$('start').addEventListener('click', () => { goFull(); start(); });
+$('chap-go').addEventListener('click', () => {
+  if (curChap === 0) runMini('candles', () => { i = 0; loadQ(); });
+  else { i = curChap * 4; loadQ(); }
+});
+$('next').addEventListener('click', next);
+$('validate').addEventListener('click', answer);
+$('joker').addEventListener('click', joker);
+$('replay').addEventListener('click', () => { goFull(); start(); });
+$('end-write-now').addEventListener('click', () => openGuestbook('end'));
+$('mini-go').addEventListener('click', goNext);
+// Quand le défilement est arrivé en haut : « The end » puis tentative de fermeture
+$('credits').addEventListener('animationend', e => {
+  if (e.animationName === 'creditsUp') showTheEnd();
+});
+$('loli-img').addEventListener('error', () => { $('reward').hidden = true; });
+
+// Raccourcis clavier (A-D ou 1-4, Entrée pour continuer, J pour le coup de pouce)
+document.addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  if ($('chap').classList.contains('active') && key === 'enter'){ $('chap-go').click(); return; }
+  if (!$('quiz').classList.contains('active')) return;
+  if (key === 'j') return joker();
+  let k = 'abcd'.indexOf(key);
+  if (k < 0) k = '1234'.indexOf(key);
+  if (k >= 0 && !locked) choose(k);
+  if (key === 'enter' && locked) next();
+  if (key === 'enter' && !locked && !$('validate').hidden) answer();
+});
+
+home();
+</script>
+</body>
+</html>
