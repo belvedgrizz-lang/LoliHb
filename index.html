@@ -233,6 +233,10 @@ body.in-mini .mini-area{display:block}
 .badge small{display:block;font-size:.7rem;color:#f3b9d8;font-weight:400;margin-top:2px}
 .badges-empty{color:#f3b9d8;font-size:.9rem}
 
+/* Souvenirs (question bonus) dans le cahier */
+.book-card.souvenir{border-color:rgba(255,211,140,.7);background:rgba(255,211,140,.1)}
+.book-tag{display:inline-block;margin-top:4px;font-size:.72rem;padding:2px 9px;border-radius:999px;background:rgba(255,211,140,.25);color:#ffd38c;font-weight:700}
+
 /* Respect des préférences d'accessibilité */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -268,7 +272,7 @@ body.in-mini .mini-area{display:block}
       <p class="text">12 questions en 3 chapitres pour savoir si tu connais vraiment la reine du jour. Un clic par réponse, une anecdote à lire, et un coup de pouce de la meute à utiliser une seule fois.</p>
       <button id="start" class="btn pulse">Commencer le quiz</button>
       <button id="edit-open" class="ghost" style="margin-top:12px">⚙️ Espace Loli</button>
-      <button id="book-open" class="ghost" style="margin-top:12px">📖 Cahier des remerciements</button>
+      <button id="book-open" class="ghost" style="margin-top:12px">📖 Cahier des souvenirs</button>
     </section>
 
     <!-- CHAPITRE -->
@@ -323,11 +327,12 @@ body.in-mini .mini-area{display:block}
 
     <!-- CAHIER DES REMERCIEMENTS -->
     <section id="book" class="screen">
-      <h1>Cahier des remerciements 📖</h1>
+      <h1>Cahier des souvenirs 📖</h1>
       <p class="text" id="book-count"></p>
       <div id="book-list" class="book-list"></div>
       <div class="ed-actions">
         <button id="book-write" class="btn">✍️ Écrire un mot</button>
+        <button id="book-filter" class="ghost">🎁 Voir seulement les souvenirs</button>
         <button id="book-copy" class="ghost">📋 Copier le cahier</button>
         <button id="book-back" class="ghost">← Retour</button>
       </div>
@@ -783,6 +788,7 @@ try {
 } catch (e) { db = null; }
 const BOOK_KEY = 'loli_guestbook_v1';
 let gbBack = 'book';
+let bookFilter = 'all'; // 'all' ou 'souvenir'
 let endTimer = null;
 async function loadBook(){
   if (db){
@@ -790,7 +796,7 @@ async function loadBook(){
       const snap = await db.collection('cahier').orderBy('ts', 'desc').limit(500).get();
       return snap.docs.map(d => {
         const e = d.data();
-        return {name: e.name, msg: e.msg, date: new Date(e.ts).toLocaleDateString('fr-FR')};
+        return {name: e.name, msg: e.msg, type: e.type || 'mot', date: new Date(e.ts).toLocaleDateString('fr-FR')};
       });
     } catch (e) {}
     return [];
@@ -806,15 +812,23 @@ function saveBook(arr){
 async function renderBook(){
   const box = $('book-list');
   box.innerHTML = '<p class="text">Chargement du cahier…</p>';
-  const list = await loadBook();
-  $('book-count').textContent = list.length ? `${list.length} mot${list.length > 1 ? 's' : ''} dans le cahier` : '';
+  const all = await loadBook();
+  const souvenirs = all.filter(e => e.type === 'souvenir').length;
+  const list = bookFilter === 'souvenir' ? all.filter(e => e.type === 'souvenir') : all;
+  $('book-count').textContent = all.length
+    ? `${all.length} mot${all.length > 1 ? 's' : ''} dans le cahier, dont ${souvenirs} meilleur${souvenirs > 1 ? 's' : ''} souvenir${souvenirs > 1 ? 's' : ''} 🎁`
+    : '';
+  $('book-filter').textContent = bookFilter === 'souvenir' ? '📖 Voir tout le cahier' : '🎁 Voir seulement les souvenirs';
   if (!list.length){
-    box.innerHTML = '<p class="text">Le cahier attend ses premiers mots 💛</p>';
+    box.innerHTML = bookFilter === 'souvenir'
+      ? '<p class="text">Aucun meilleur souvenir pour l\'instant 🎁</p>'
+      : '<p class="text">Le cahier attend ses premiers mots 💛</p>';
     return;
   }
   box.innerHTML = list.map(e => `
-    <div class="book-card">
+    <div class="book-card${e.type === 'souvenir' ? ' souvenir' : ''}">
       <span class="book-name">${esc(e.name)}</span><span class="book-date">${esc(e.date)}</span>
+      ${e.type === 'souvenir' ? '<span class="book-tag">🎁 Meilleur souvenir</span>' : ''}
       <div class="book-msg">${esc(e.msg)}</div>
     </div>`).join('');
 }
@@ -851,12 +865,12 @@ async function sendGuest(){
   let saved = false;
   if (db){
     try {
-      await db.collection('cahier').add({name, msg, ts: Date.now()});
+      await db.collection('cahier').add({name, msg, ts: Date.now(), type: gbBack === 'bonus' ? 'souvenir' : 'mot'});
       saved = true;
     } catch (e) {}
   } else {
     const list = await loadBook();
-    list.unshift({name, msg, date: new Date().toLocaleDateString('fr-FR')});
+    list.unshift({name, msg, type: gbBack === 'bonus' ? 'souvenir' : 'mot', date: new Date().toLocaleDateString('fr-FR')});
     saveBook(list);
     saved = true;
   }
@@ -882,6 +896,10 @@ $('book-open').addEventListener('click', openBook);
 $('book-back').addEventListener('click', home);
 $('book-write').addEventListener('click', () => openGuestbook('book'));
 $('book-copy').addEventListener('click', copyBook);
+$('book-filter').addEventListener('click', () => {
+  bookFilter = bookFilter === 'all' ? 'souvenir' : 'all';
+  renderBook();
+});
 $('end-write').addEventListener('click', () => openGuestbook('theend'));
 $('gb-send').addEventListener('click', sendGuest);
 $('gb-back').addEventListener('click', leaveGuest);
