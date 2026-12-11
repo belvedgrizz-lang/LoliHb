@@ -227,6 +227,12 @@ body.in-mini .mini-area{display:block}
 /* Formulaire du cahier ouvert par-dessus l'écran de fin, sans interrompre le défilement */
 #gb.gb-over{display:block;position:absolute;inset:0;z-index:8;overflow:auto;padding:clamp(20px,4vw,32px);background:rgba(25,8,35,.97);border-radius:22px}
 
+/* Badges de fin */
+.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 14px}
+.badge{padding:6px 12px;border-radius:14px;background:rgba(255,211,140,.14);border:1px solid rgba(255,211,140,.45);font-size:.88rem;font-weight:700;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.badge small{display:block;font-size:.7rem;color:#f3b9d8;font-weight:400;margin-top:2px}
+.badges-empty{color:#f3b9d8;font-size:.9rem}
+
 /* Respect des préférences d'accessibilité */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -328,8 +334,8 @@ body.in-mini .mini-area{display:block}
     </section>
 
     <section id="gb" class="screen">
-      <h1>Un mot pour Loli 💛</h1>
-      <p class="text">Écris ton nom et ton message. Il rejoindra le cahier.</p>
+      <h1 id="gb-title">Un mot pour Loli 💛</h1>
+      <p id="gb-sub" class="text">Écris ton nom et ton message. Il rejoindra le cahier.</p>
       <input id="gb-name" class="gb-input" placeholder="Ton prénom ou ton nom" maxlength="40" style="margin-top:12px">
       <textarea id="gb-msg" class="gb-input" rows="5" placeholder="Ton message pour Loli…" maxlength="400" style="margin-top:10px"></textarea>
       <p id="gb-err" class="gb-err"></p>
@@ -356,6 +362,7 @@ body.in-mini .mini-area{display:block}
       <h1>Résultat 🎉</h1>
       <div class="score" id="score-final"></div>
       <p class="end-title" id="end-title"></p>
+      <div id="badges" class="badges"></div>
       <div id="credits-wrap" class="credits-wrap">
         <div id="credits" class="credits"></div>
       </div>
@@ -414,6 +421,8 @@ function loadQuestions(){
 }
 let QUESTIONS = loadQuestions();
 let selected = null; // option choisie, pas encore validée
+let jokerOnQ = false; // coup de pouce utilisé sur la question en cours
+let stats = freshStats(); // statistiques de la partie, pour les badges
 
 // Chapitres : affichés avant les questions 1, 5 et 9
 const CHAPTERS = [
@@ -464,6 +473,8 @@ function start(){
   clearMini();
   miniCfg = null;
   miniTotal = 0;
+  stats = freshStats();
+  jokerOnQ = false;
   showChapter(0);
 }
 
@@ -511,6 +522,7 @@ function loadQ(){
   $('feedback').hidden = true;
   $('next').hidden = true;
   selected = null;
+  jokerOnQ = false;
   $('validate').hidden = true;
   clearTimeout(readTimer);
   // Ambiance thématique : quelques emojis du thème de la question qui flottent
@@ -533,6 +545,8 @@ function joker(){
     document.querySelector(`.opt[data-k="${n}"]`).disabled = true;
   });
   jokerUsed = true;
+  jokerOnQ = true;
+  stats.jokerUsed = true;
   $('joker').disabled = true;
   $('joker').textContent = '🐺 Coup de pouce utilisé';
 }
@@ -542,6 +556,7 @@ function choose(k){
   if (locked || Date.now() < busyUntil) return;
   const btn = document.querySelector(`.opt[data-k="${k}"]`);
   if (!btn || btn.classList.contains('gone')) return;
+  if (selected !== null && selected !== k) stats.changed = true;
   selected = k;
   document.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', +b.dataset.k === k));
   $('validate').hidden = false;
@@ -566,6 +581,9 @@ function answer(){
   if (ok){
     score++;
     streak++;
+    stats.correct++;
+    stats.maxStreak = Math.max(stats.maxStreak, streak);
+    if (jokerOnQ) stats.jokerRight = true;
     document.querySelectorAll('.candle')[i].classList.add('lit');
     fire(Q.fx.e, Q.fx.up, 22);
     if (streak >= 3) toast(`🔥 Combo x${streak} !`);
@@ -625,6 +643,7 @@ function showReward(){
   const late = i >= 3;
   $('loli-cap').hidden = late;
   if (!late) $('loli-cap').textContent = LOLI_CAPS[Math.floor(Math.random() * LOLI_CAPS.length)];
+  stats.photos++;
   const src = LOLI_PICS[nextPic()];
   // Si la même photo est déjà chargée, le navigateur ne renvoie pas d'événement « load » : on affiche tout de suite
   if (img.getAttribute('src') === src && img.complete && img.naturalWidth > 0) $('reward').hidden = false;
@@ -645,6 +664,8 @@ function next(){
 function end(){
   setBg(8);
   show('end');
+  stats.total = miniTotal;
+  renderBadges();
   const t = TITLES.find(x => score >= x.min);
   countUp($('score-final'), score, QUESTIONS.length);
   $('end-title').textContent = t.t;
@@ -800,6 +821,7 @@ async function renderBook(){
 function openBook(){ show('book'); renderBook(); }
 function openGuestbook(back){
   gbBack = back;
+  gbLabels(false);
   $('gb-name').value = '';
   $('gb-msg').value = '';
   $('gb-err').textContent = '';
@@ -815,7 +837,8 @@ function openGuestbook(back){
 }
 function leaveGuest(){
   $('gb').classList.remove('gb-over');
-  if (gbBack === 'book') openBook();
+  if (gbBack === 'bonus') runMini('rain', end);
+  else if (gbBack === 'book') openBook();
   else if (gbBack === 'theend') $('theend').hidden = false;
 }
 async function sendGuest(){
@@ -838,6 +861,7 @@ async function sendGuest(){
     saved = true;
   }
   if (saved){
+    stats.wrote = true;
     toast('Merci, ton mot est dans le cahier 💛');
     leaveGuest();
   } else {
@@ -861,6 +885,43 @@ $('book-copy').addEventListener('click', copyBook);
 $('end-write').addEventListener('click', () => openGuestbook('theend'));
 $('gb-send').addEventListener('click', sendGuest);
 $('gb-back').addEventListener('click', leaveGuest);
+
+// ---------- Libellés du formulaire (cahier ou question bonus) ----------
+function gbLabels(bonus){
+  $('gb-title').textContent = bonus ? 'Question bonus 🎁' : 'Un mot pour Loli 💛';
+  $('gb-sub').textContent = bonus
+    ? 'Ton meilleur souvenir de Loli ? Il rejoindra le cahier des remerciements.'
+    : 'Écris ton nom et ton message. Il rejoindra le cahier.';
+  $('gb-back').textContent = bonus ? 'Passer →' : '← Retour';
+  $('gb-send').textContent = bonus ? 'Envoyer mon souvenir' : 'Envoyer dans le cahier';
+}
+
+// ---------- Badges ----------
+function freshStats(){
+  return {correct:0, maxStreak:0, jokerUsed:false, jokerRight:false, changed:false,
+          candlesFull:false, rain:0, total:0, photos:0, wrote:false};
+}
+const BADGES = [
+  {e:'🎯', n:'Premier pas', d:'Une bonne réponse dès le début', test:s => s.correct >= 1},
+  {e:'🔥', n:'En feu', d:'3 bonnes réponses d\'affilée', test:s => s.maxStreak >= 3},
+  {e:'👑', n:'Sans-faute', d:'12 bonnes réponses sur 12', test:s => s.correct === 12},
+  {e:'🥈', n:'Presque parfaite', d:'11 bonnes réponses', test:s => s.correct === 11},
+  {e:'🐺', n:'Louve rusée', d:'Coup de pouce utilisé et bien joué', test:s => s.jokerRight},
+  {e:'🙌', n:'Fière de toi', d:'Aucun coup de pouce, 8 bonnes réponses ou plus', test:s => !s.jokerUsed && s.correct >= 8},
+  {e:'🧭', n:'Girouette', d:'A changé d\'avis avant de valider', test:s => s.changed},
+  {e:'🕯️', n:'Souffleuse', d:'Toutes les bougies soufflées', test:s => s.candlesFull},
+  {e:'🌧️', n:'Pluie d\'or', d:'40 objets ou plus à la pluie finale', test:s => s.rain >= 40},
+  {e:'⚡', n:'Doigts rapides', d:'100 objets tapotés au total', test:s => s.total >= 100},
+  {e:'📸', n:'Star du jour', d:'A vu une photo de Loli en récompense', test:s => s.photos >= 1},
+  {e:'✍️', n:'Plume d\'or', d:'A laissé un souvenir dans le cahier', test:s => s.wrote},
+  {e:'🥔', n:'Patate royale', d:'Moins de 4 bonnes réponses, mais on t\'aime quand même', test:s => s.correct < 4}
+];
+function renderBadges(){
+  const won = BADGES.filter(b => b.test(stats));
+  $('badges').innerHTML = won.length
+    ? won.map(b => `<span class="badge">${b.e} ${esc(b.n)}<small>${esc(b.d)}</small></span>`).join('')
+    : '<span class="badges-empty">Aucun badge cette fois, la revanche t\'attend 😉</span>';
+}
 
 // ---------- Mini-jeux ----------
 const RAIN_EMOJIS = ['🎁','🎈','🎂','🍰','🍬','⭐','🎉','🧁','🍭','🥳'];
@@ -942,7 +1003,10 @@ function hitItem(el, M){
   setTimeout(() => el.remove(), 260);
   miniScore++; miniTapped++; miniTotal++;
   $('mini-score').textContent = `Score : ${miniScore}`;
-  if (M.mode === 'still' && miniTapped >= M.count) endMini();
+  if (M.mode === 'still' && miniTapped >= M.count){
+    if (M === MINI.candles) stats.candlesFull = true;
+    endMini();
+  }
 }
 
 function endMini(){
@@ -952,6 +1016,7 @@ function endMini(){
   clearInterval(miniSpawn); clearInterval(miniClock);
   miniSpawn = miniClock = null;
   document.body.classList.remove('in-mini');
+  if (M === MINI.rain) stats.rain = miniScore;
   $('mini-area').querySelectorAll('.mini-item').forEach(el => el.remove());
   $('mini-res-title').textContent = 'Bilan';
   // Le bilan final de la pluie annonce le total de TOUS les objets tapotés pendant les 4 mini-jeux
@@ -977,7 +1042,18 @@ function goNext(){
   if (d) d();
 }
 
-function startRain(){ runMini('rain', end); }
+// Après la question 12 : question bonus (souvenir écrit dans le cahier), puis la pluie finale
+function startRain(){ openBonus(); }
+function openBonus(){
+  gbBack = 'bonus';
+  $('gb-name').value = '';
+  $('gb-msg').value = '';
+  $('gb-err').textContent = '';
+  gbLabels(true);
+  $('theend').hidden = true;
+  show('gb');
+  setTimeout(() => $('gb-name').focus(), 300);
+}
 
 function showTheEnd(){
   $('theend').hidden = false;
