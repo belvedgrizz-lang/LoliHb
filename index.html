@@ -278,7 +278,7 @@ input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:d
       <span class="balloon" style="left:48%;animation-delay:7s">🎈</span>
       <h1>Le quiz de Loli 🎂</h1>
       <p class="sub">Édition vocal Weplay · lolilol</p>
-      <p class="text">12 questions en 3 chapitres pour savoir si tu connais vraiment la reine du jour. Un clic par réponse, une anecdote à lire, et un coup de pouce de la meute à utiliser une seule fois.</p>
+      <p class="text">20 questions en 5 chapitres pour savoir si tu connais vraiment la reine du jour. Un clic par réponse, une anecdote à lire, et un coup de pouce de la meute à utiliser une seule fois.</p>
       <button id="start" class="btn pulse">Commencer le quiz</button>
       <button id="edit-open" class="ghost" style="margin-top:12px">⚙️ Espace Loli</button>
       <button id="book-open" class="ghost" style="margin-top:12px">📖 Cahier des souvenirs</button>
@@ -391,6 +391,28 @@ input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:d
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const DEFAULT_QUESTIONS = [
+ {q:"Mon surnom ?", o:["Lolita","Lili","Lolilol","Lolo"], a:2, rep:"Lolilol, bien sûr !", fx:{e:['✨','💜'], up:false}},
+ {q:"L'animal qui me représente ?", o:["Le chat","La louve","Le renard","Le dauphin"], a:1, rep:"La louve, forcément !", fx:{e:['🐺','🌙'], up:false}},
+ {q:"Ma couleur de cheveux préférée ?", o:["Brune","Rousse","Blonde","Noire"], a:2, rep:"Blonde, bien sûr !", fx:{e:['💛','✨'], up:true}},
+ {q:"Ma couleur d'yeux préférée ?", o:["Vert","Bleu très clair","Marron","Noisette"], a:1, rep:"Bleu très clair !", fx:{e:['💙','🫧'], up:true}},
+ {q:"Mon fils ?", o:["Wassim","Yanis","Adam","Nassim"], a:0, rep:"Wassim, son amour ❤️", fx:{e:['❤️','💖'], up:true}},
+ {q:"Suis-je sensible ?", o:["Pas du tout","Un peu","Très sensible","Ça dépend des jours"], a:2, rep:"Très sensible, oui !", fx:{e:['🥹','💧'], up:false}},
+ {q:"Solitaire ou entourée ?", o:["Solitaire","Entourée","Les deux","Ni l'un ni l'autre"], a:2, rep:"Les deux, selon l'humeur.", fx:{e:['🌗','🫂'], up:false}},
+ {q:"Mon caractère en un mot ?", o:["Calme","Timide","Têtue","Discrète"], a:2, rep:"Têtue !! Pas besoin de demander.", fx:{e:['😤','💪'], up:true}},
+ {q:"Est-ce que je pardonne facilement ?", o:["Oui, toujours","Non","Parfois","Seulement les chats"], a:1, rep:"Non, c'est comme ça !", fx:{e:['🕊️','🤍'], up:false}},
+ {q:"Ce que je ne supporte pas ?", o:["Les retards","Le manque de respect","Les moustiques","La pluie"], a:1, rep:"Le manque de respect, c'est non.", fx:{e:['🙅','⛔'], up:false}},
+ {q:"Ma plus grande qualité ?", o:["Ma patience","Mon humour","Mon cœur","Ma ponctualité"], a:2, rep:"Mon cœur ! Derrière mon sourire se cache un grand cœur, mais attention à ne pas le blesser.", fx:{e:['💗','🌟'], up:true}},
+ {q:"Mon plus gros défaut ?", o:["Râleuse","Oublieuse","Trop bavarde","Distraite"], a:0, rep:"Râleuse, on le sait tous 😂", fx:{e:['😂','🗯️'], up:false}},
+ {q:"Ce qui me blesse le plus ?", o:["Le silence","La trahison","Les moqueries","Les oublis"], a:1, rep:"La trahison, rien de pire.", fx:{e:['💔','🥀'], up:false}},
+ {q:"Ce qui m'énerve le plus ?", o:["Qu'on me fasse perdre mon temps","Le café froid","Les embouteillages","Le bruit du matin"], a:0, rep:"Perdre mon temps, c'est mon pire ennemi !", fx:{e:['😤','💨'], up:true}},
+ {q:"Ce qui me rend heureuse ?", o:["Un café au calme","Un sourire et mon fils","Les soldes","Une grasse matinée"], a:1, rep:"Un sourire et Wassim !", fx:{e:['😊','💞'], up:true}},
+ {q:"Ce que je préfère ?", o:["La loyauté","Le café","La musique forte","Les écrans"], a:0, rep:"La loyauté avant tout.", fx:{e:['🤝','🫶'], up:false}},
+ {q:"Ma plus grande peur ?", o:["Les serpents","Les araignées","Le noir","L'avion"], a:1, rep:"Les araignées, sans débat !", fx:{e:['🕷️','🕸️'], up:false}},
+ {q:"Mon plus grand rêve ?", o:["Un tour du monde","Habiter au bord de la plage","Un chat roux","Ouvrir un théâtre"], a:1, rep:"Habiter au bord de la plage 🏖️", fx:{e:['🏖️','🌊'], up:true}},
+ {q:"Entre solitude et fausse amitié ?", o:["La solitude","La fausse amitié","Les deux","Ni l'un ni l'autre"], a:0, rep:"La solitude, plutôt que du faux.", fx:{e:['🌙','✨'], up:true}},
+ {q:"En trois mots, Lolilol c'est ?", o:["Sensible, têtue et râleuse","Drôle, calme et sage","Timide, rapide et discrète","Joyeuse, jalouse et sportive"], a:0, rep:"Sensible, têtue et râleuse ! Tout est dit.", fx:{e:['👑','🎉'], up:true}}
+];
+const OLD_QUESTIONS = [
   {q:"Surnom en plus de lolilol ?", o:["Mme Zouk","La Reine du Nord","Miss Patate","Louve d'Or"], a:0,
    rep:"Mme Zouk !", fx:{e:['✨','⭐','💫'], up:false}},
   {q:"Rôle actuel dans Loups Solidaires ?", o:["Simple recrue","Trésorière du groupe","Adjointe (sévère, drôle et bavarde)","Secrétaire générale"], a:2,
@@ -439,6 +461,13 @@ let stats = freshStats(); // statistiques de la partie, pour les badges
 
 // Chapitres : affichés avant les questions 1, 5 et 9
 const CHAPTERS = [
+  {n:'Chapitre 1', t:'Les bases', p:'Surnom, animal, cheveux, yeux : qui est la reine ?', e:'🎂', bg:2},
+  {n:'Chapitre 2', t:'La famille', p:'Son fils, sa sensibilité et son caractère.', e:'🐺', bg:4},
+  {n:'Chapitre 3', t:'Ton caractère', p:'Ce qu’elle pardonne, supporte et apporte.', e:'💌', bg:6},
+  {n:'Chapitre 4', t:'Ce qui compte', p:'Ce qui la blesse, ce qui la rend heureuse.', e:'💛', bg:3},
+  {n:'Chapitre 5', t:'Les secrets', p:'Ses peurs, ses rêves et sa définition en trois mots.', e:'🧧', bg:7}
+];
+const OLD_CHAPTERS = [
   {n:'Chapitre 1', t:'Les bases', p:'Surnoms, rôles et premiers secrets de la reine.', e:'🎂', bg:2},
   {n:'Chapitre 2', t:'La famille', p:'Wassim, la meute et les coups de froid.', e:'🐺', bg:4},
   {n:'Chapitre 3', t:'La fête', p:'Humeurs, décisions et esprit de fête.', e:'🔥', bg:6}
@@ -446,6 +475,14 @@ const CHAPTERS = [
 
 // Paliers de score (du plus haut au plus bas)
 const TITLES = [
+  {min:20, t:"Sans-faute : Loli n'a pas besoin de quiz, elle EST le quiz. 👑"},
+  {min:18, t:"Presque parfaite : quelques points sur la table, mais le trône reste le sien. 🐺"},
+  {min:15, t:"Louve d'Or confirmée : tu connais la maison sur le bout des doigts. ✨"},
+  {min:11, t:"Adjointe en formation : le cœur est là, la mémoire fait une petite sieste. 😴"},
+  {min:6,  t:"Miss Patate assumée : ça se corse, mais on t'aime quand même. 🥔"},
+  {min:0,  t:"Plutôt Miss Patate que Reine : rejoue, la revanche se joue en vocal ! 🎤"}
+];
+const OLD_TITLES = [
   {min:12, t:"Sans-faute : Loli n'a pas besoin de quiz, elle EST le quiz. 👑"},
   {min:10, t:"Presque parfaite : quelques points sur la table, mais le trône reste le sien. 🐺"},
   {min:8,  t:"Louve d'Or confirmée : tu connais la maison sur le bout des doigts. ✨"},
@@ -670,6 +707,8 @@ function next(){
     i++;
     if (i === 4) return runMini('soda', () => showChapter(1));
     if (i === 8) return runMini('gifts', () => showChapter(2));
+    if (i === 12) return runMini('envelopes', () => showChapter(3));
+    if (i === 16) return showChapter(4);
     loadQ();
   }
 }
@@ -939,17 +978,17 @@ function freshStats(){
 const BADGES = [
   {e:'🎯', n:'Premier pas', d:'Une bonne réponse dès le début', test:s => s.correct >= 1},
   {e:'🔥', n:'En feu', d:'3 bonnes réponses d\'affilée', test:s => s.maxStreak >= 3},
-  {e:'👑', n:'Sans-faute', d:'12 bonnes réponses sur 12', test:s => s.correct === 12},
-  {e:'🥈', n:'Presque parfaite', d:'11 bonnes réponses', test:s => s.correct === 11},
+  {e:'👑', n:'Sans-faute', d:'20 bonnes réponses sur 20', test:s => s.correct === 20},
+  {e:'🥈', n:'Presque parfaite', d:'19 bonnes réponses', test:s => s.correct === 19},
   {e:'🐺', n:'Louve rusée', d:'Coup de pouce utilisé et bien joué', test:s => s.jokerRight},
-  {e:'🙌', n:'Fière de toi', d:'Aucun coup de pouce, 8 bonnes réponses ou plus', test:s => !s.jokerUsed && s.correct >= 8},
+  {e:'🙌', n:'Fière de toi', d:'Aucun coup de pouce, 14 bonnes réponses ou plus', test:s => !s.jokerUsed && s.correct >= 14},
   {e:'🧭', n:'Girouette', d:'A changé d\'avis avant de valider', test:s => s.changed},
   {e:'🕯️', n:'Souffleuse', d:'Toutes les bougies soufflées', test:s => s.candlesFull},
   {e:'🌧️', n:'Pluie d\'or', d:'40 objets ou plus à la pluie finale', test:s => s.rain >= 40},
   {e:'⚡', n:'Doigts rapides', d:'100 objets tapotés au total', test:s => s.total >= 100},
   {e:'📸', n:'Star du jour', d:'A vu une photo de Loli en récompense', test:s => s.photos >= 1},
   {e:'✍️', n:'Plume d\'or', d:'A laissé un souvenir dans le cahier', test:s => s.wrote},
-  {e:'🥔', n:'Patate royale', d:'Moins de 4 bonnes réponses, mais on t\'aime quand même', test:s => s.correct < 4}
+  {e:'🥔', n:'Patate royale', d:'Moins de 8 bonnes réponses, mais on t\'aime quand même', test:s => s.correct < 8}
 ];
 function renderBadges(){
   const won = BADGES.filter(b => b.test(stats));
@@ -970,6 +1009,9 @@ const MINI = {
   gifts:{num:'Mini-jeu 3 · Cadeaux', title:'Attrape les cadeaux !', hint:'Des cadeaux tombent, tape-les avant qu’ils ne touchent le sol.',
     bg:6, dur:15000, every:220, count:70, mode:'fall', emojis:['🎁','🎀','🎈'], fallDur:[3,4],
     result:n => `${n} cadeau${n > 1 ? 'x' : ''} attrapé${n > 1 ? 's' : ''} 🎁 Loli adore les surprises !`},
+  envelopes:{num:'Mini-jeu 4 · Enveloppes', title:'Attrape les enveloppes rouges !', hint:'Les enveloppes porte-bonheur tombent, tape-les toutes avant qu’elles ne touchent le bas.',
+    bg:7, dur:15000, every:170, count:80, mode:'fall', emojis:['🧧'], fallDur:[2.8,3.6],
+    result:n => `${n} enveloppe${n > 1 ? 's' : ''} rouge${n > 1 ? 's' : ''} attrapée${n > 1 ? 's' : ''} 🧧 Porte-bonheur !`},
   rain:{num:'Final · Pluie de cadeaux', title:'Récolte un maximum !', hint:"Une cinquantaine d'objets tombent pendant 12 secondes. Tape-les tous !",
     bg:8, dur:12000, every:200, count:50, mode:'fall', emojis:RAIN_EMOJIS, fallDur:[2.4,2.8], auto:12,
     result:n => `Bravo ! Au total, tu as tapoté ${n} objet${n > 1 ? 's' : ''} pendant les mini-jeux ! 📸 Fais une capture d'écran et compare ton score avec les autres !`}
